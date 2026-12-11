@@ -12,6 +12,7 @@ class TipoMovimentacao(str, enum.Enum):
     SAIDA = "saida"      # venda (o pai vendendo pro cliente)
 
 
+
 class UnidadeProduto(str, enum.Enum):
     UNIDADE = "unidade"
     CAIXA = "caixa"
