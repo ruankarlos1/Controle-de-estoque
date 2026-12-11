@@ -104,17 +104,40 @@ def deletar_cliente(db: Session, cliente_id: int, usuario_id: int) -> bool:
     cliente = obter_cliente(db, cliente_id, usuario_id)
     if not cliente:
         return False
-    try:
-        db.delete(cliente)
-        db.commit()
-    except IntegrityError:
-        db.rollback()
+
+    # Essa checagem tem que ser feita aqui, na mão: a coluna cliente_id da
+    # movimentação aceita nulo, então o banco deixaria apagar o cliente e o
+    # SQLAlchemy só soltaria as vendas dele (cliente_id = NULL). Resultado: a
+    # dívida sumia do relatório sem nenhum erro.
+    divida_aberta = (
+        db.query(models.Movimentacao.id)
+        .filter(
+            models.Movimentacao.cliente_id == cliente_id,
+            models.Movimentacao.pendente == True,  # noqa: E712
+            models.Movimentacao.pago == False,  # noqa: E712
+        )
+        .first()
+    )
+    if divida_aberta:
+        raise ExclusaoBloqueada(
+            "Esse cliente ainda tem valores a pagar e não pode ser excluído. "
+            "Marque as pendências como pagas antes."
+        )
+
+    tem_historico = (
+        db.query(models.Movimentacao.id)
+        .filter(models.Movimentacao.cliente_id == cliente_id)
+        .first()
+    )
+    if tem_historico:
         raise ExclusaoBloqueada(
             "Esse cliente já tem compras registradas e não pode ser excluído. "
             "Se não é mais cliente ativo, você pode manter ele cadastrado sem se preocupar."
         )
-    return True
 
+    db.delete(cliente)
+    db.commit()
+    return True
 
 # ---------- Movimentação ----------
 # Movimentação não tem usuario_id próprio: ela pertence a um produto, e o

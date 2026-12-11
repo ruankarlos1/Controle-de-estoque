@@ -64,7 +64,7 @@ class Movimentacao(Base):
 
     # cliente_id é opcional: uma venda pode ser avulsa, sem cliente identificado.
     # pendente/pago só fazem sentido em vendas (tipo=saida): pendente=True
-    # quer dizer que o cliente vai pagar depois, e pago controla se essa
+    # quer dizer que o client vai pagar depois, e pago controla se essa
     # dívida já foi quitada.
     cliente_id = Column(Integer, ForeignKey("clientes.id"), nullable=True)
     pendente = Column(Boolean, default=False)
