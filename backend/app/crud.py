@@ -13,6 +13,9 @@ class ExclusaoBloqueada(Exception):
         self.mensagem = mensagem
 
 
+class EstoqueInsuficiente(Exception):
+    pass
+
 # ---------- Usuário ----------
 
 def obter_usuario_por_email(db: Session, email: str) -> models.Usuario | None:
@@ -66,6 +69,16 @@ def deletar_produto(db: Session, produto_id: int, usuario_id: int) -> bool:
     produto = obter_produto(db, produto_id, usuario_id)
     if not produto:
         return False
+    tem_encomenda = (
+        db.query(models.Encomenda.id)
+        .filter(models.Encomenda.produto_id == produto_id)
+        .first()
+    )
+    if tem_encomenda:
+        raise ExclusaoBloqueada(
+            "Esse produto possui encomendas no histórico e não pode ser excluído."
+        )
+    
     try:
         db.delete(produto)
         db.commit()
@@ -104,6 +117,15 @@ def deletar_cliente(db: Session, cliente_id: int, usuario_id: int) -> bool:
     cliente = obter_cliente(db, cliente_id, usuario_id)
     if not cliente:
         return False
+    tem_encomenda = (
+        db.query(models.Encomenda.id)
+        .filter(models.Encomenda.cliente_id == cliente_id)
+        .first()
+    )
+    if tem_encomenda:
+        raise ExclusaoBloqueada(
+            "Esse cliente possui encomendas no histórico e não pode ser excluído."
+        )
 
     # Essa checagem tem que ser feita aqui, na mão: a coluna cliente_id da
     # movimentação aceita nulo, então o banco deixaria apagar o cliente e o
@@ -356,3 +378,64 @@ def calcular_resumo_geral(
         lucro_total=lucro_total,
         total_a_receber=total_a_receber,
     )
+def criar_encomenda(
+    db: Session, encomenda: schemas.EncomendaCreate
+) -> models.Encomenda:
+    dados = encomenda.dict()
+    dados["status"] = models.StatusEncomenda.ABERTA
+
+    db_encomenda = models.Encomenda(**dados)
+    db.add(db_encomenda)
+    db.commit()
+    db.refresh(db_encomenda)
+    return db_encomenda
+
+
+def listar_encomendas(db: Session, usuario_id: int):
+    return (
+        db.query(models.Encomenda)
+        .join(models.Produto)
+        .filter(models.Produto.usuario_id == usuario_id)
+        .order_by(models.Encomenda.data.desc())
+        .all()
+    )
+def atender_encomenda(
+    db: Session,
+    encomenda_id: int,
+    usuario_id: int,
+    pagamento_pendente: bool,
+) -> models.Encomenda | None:
+    encomenda = (
+        db.query(models.Encomenda)
+        .join(models.Produto)
+        .filter(
+            models.Encomenda.id == encomenda_id,
+            models.Produto.usuario_id == usuario_id,
+        )
+        .first()
+    )
+
+    if not encomenda or encomenda.status != models.StatusEncomenda.ABERTA:
+        return None
+
+    resumo = calcular_resumo_produto(db, encomenda.produto_id, usuario_id)
+    if not resumo or resumo.estoque_atual < encomenda.quantidade:
+        raise EstoqueInsuficiente
+
+    db.add(
+        models.Movimentacao(
+            produto_id=encomenda.produto_id,
+            tipo=models.TipoMovimentacao.SAIDA,
+            quantidade=encomenda.quantidade,
+            valor_unitario=encomenda.valor_unitario,
+            cliente_id=encomenda.cliente_id,
+            pendente=pagamento_pendente,
+            pago=not pagamento_pendente,
+            observacao=f"Entrega da encomenda #{encomenda.id}",
+        )
+    )
+    encomenda.status = models.StatusEncomenda.ATENDIDA
+
+    db.commit()
+    db.refresh(encomenda)
+    return encomenda

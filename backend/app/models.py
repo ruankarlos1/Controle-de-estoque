@@ -11,7 +11,10 @@ class TipoMovimentacao(str, enum.Enum):
     ENTRADA = "entrada"  # compra (o pai comprando mercadoria pra revender)
     SAIDA = "saida"      # venda (o pai vendendo pro cliente)
 
-
+class StatusEncomenda(str, enum.Enum):
+    ABERTA = "aberta"
+    ATENDIDA = "atendida"
+    CANCELADA = "cancelada"
 
 class UnidadeProduto(str, enum.Enum):
     UNIDADE = "unidade"
@@ -72,3 +75,19 @@ class Movimentacao(Base):
 
     produto = relationship("Produto", back_populates="movimentacoes")
     cliente = relationship("Cliente", back_populates="movimentacoes")
+
+class Encomenda(Base):
+    __tablename__ = "encomendas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    produto_id = Column(Integer, ForeignKey("produtos.id"), nullable=False)
+    cliente_id = Column(Integer, ForeignKey("clientes.id"), nullable=False)
+    quantidade = Column(Float, nullable=False)
+    valor_unitario = Column(Float, nullable=False)
+    data = Column(DateTime, default=datetime.utcnow)
+    status = Column(
+        Enum(StatusEncomenda),
+        nullable=False,
+        default=StatusEncomenda.ABERTA,
+    )
+    observacao = Column(String, nullable=True)

@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+
 from . import models
 from .database import engine
-from .routers import auth, produtos, movimentacoes, relatorios, clientes, pendentes
+from .routers import auth, produtos, movimentacoes, relatorios, clientes, pendentes, encomendas
 
 # Cria as tabelas no banco (se ainda não existirem)
 models.Base.metadata.create_all(bind=engine)
@@ -29,7 +30,7 @@ app.include_router(produtos.router)
 app.include_router(movimentacoes.router)
 app.include_router(relatorios.router)
 app.include_router(pendentes.router)
-
+app.include_router(encomendas.router)
 
 @app.get("/")
 def root():

@@ -6,12 +6,13 @@ import Financeiro from "./pages/Financeiro.jsx";
 import Clientes from "./pages/Clientes.jsx";
 import Pendentes from "./pages/Pendentes.jsx";
 import BarraAbas from "./components/BarraAbas.jsx";
-
+import Encomendas from "./pages/Encomendas.jsx";
 const TITULOS_ABA = {
   estoque: "Meu Estoque",
   financeiro: "Financeiro",
   clientes: "Clientes",
   pendentes: "Pendentes",
+  encomendas: "Encomendas",
 };
 
 export default function App() {
@@ -41,6 +42,7 @@ export default function App() {
         {abaAtiva === "financeiro" && <Financeiro />}
         {abaAtiva === "clientes" && <Clientes />}
         {abaAtiva === "pendentes" && <Pendentes />}
+        {abaAtiva === "encomendas" && <Encomendas />}
       </main>
 
       <BarraAbas abaAtiva={abaAtiva} aoTrocarAba={setAbaAtiva} />

@@ -101,6 +101,23 @@ export const api = {
       body: JSON.stringify(mov),
     });
   },
+  criarEncomenda(encomenda) {
+    return requisitar("/encomendas/", {
+      method: "POST",
+      body: JSON.stringify(encomenda),
+    });
+  },
+
+  listarEncomendas() {
+    return requisitar("/encomendas/");
+  },
+
+  atenderEncomenda(id, pagamentoPendente) {
+    return requisitar(`/encomendas/${id}/atender`, {
+      method: "POST",
+      body: JSON.stringify({ pagamento_pendente: pagamentoPendente }),
+    });
+  },
 
   resumoGeral(apenasMesAtual = false) {
     const query = apenasMesAtual ? "?apenas_mes_atual=true" : "";

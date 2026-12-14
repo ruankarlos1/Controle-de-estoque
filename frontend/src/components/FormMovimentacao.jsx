@@ -17,7 +17,9 @@ export default function FormMovimentacao({ produtos, resumoProdutos, clientes, a
   const [erro, setErro] = useState("");
 
   const resumoSelecionado = resumoProdutos?.find((p) => p.produto_id === Number(produtoId));
-  const estoqueDisponivel = resumoSelecionado?.estoque_atual ?? null;
+  const estoqueCalculado = resumoSelecionado?.estoque_atual ?? null;
+  const estoqueDisponivel =
+    estoqueCalculado === null ? null : Math.max(0, estoqueCalculado);
   const unidadeRotulo = resumoSelecionado ? UNIDADE_ROTULO[resumoSelecionado.unidade] ?? "" : "";
   const quantidadeNumero = Number(quantidade) || 0;
   const excedeEstoque =
@@ -25,25 +27,36 @@ export default function FormMovimentacao({ produtos, resumoProdutos, clientes, a
     estoqueDisponivel !== null &&
     quantidadeNumero > estoqueDisponivel;
 
-  async function enviar(e) {
+   async function enviar(e) {
     e.preventDefault();
     setErro("");
 
     if (tipo === "saida" && !clienteId) {
-      setErro("Escolha o cliente para registrar a venda.");
+      setErro("Escolha um cliente para registrar a venda ou encomenda.");
       return;
     }
 
     setCarregando(true);
+
     try {
-      await api.criarMovimentacao({
-        produto_id: Number(produtoId),
-        tipo,
-        quantidade: quantidadeNumero,
-        valor_unitario: Number(valor),
-        pendente: tipo === "saida" ? pendente : false,
-        cliente_id: tipo === "saida" ? Number(clienteId) : null,
-      });
+      if (tipo === "saida" && excedeEstoque) {
+        await api.criarEncomenda({
+          produto_id: Number(produtoId),
+          cliente_id: Number(clienteId),
+          quantidade: quantidadeNumero,
+          valor_unitario: Number(valor),
+        });
+      } else {
+        await api.criarMovimentacao({
+          produto_id: Number(produtoId),
+          tipo,
+          quantidade: quantidadeNumero,
+          valor_unitario: Number(valor),
+          pendente: tipo === "saida" ? pendente : false,
+          cliente_id: tipo === "saida" ? Number(clienteId) : null,
+        });
+      }
+
       aoSalvar();
     } catch (err) {
       setErro(err.message);
@@ -104,8 +117,7 @@ export default function FormMovimentacao({ produtos, resumoProdutos, clientes, a
             />
             {excedeEstoque && (
               <span className="campo-dica campo-dica-alerta">
-                Atenção: você só tem {estoqueDisponivel} {unidadeRotulo} em estoque. Vai ficar
-                negativo se continuar.
+               A quantidade pedida excede o estoque. Será registrada como encomenda para o cliente, sem reduzir o estoque até a entrega.
               </span>
             )}
           </label>
@@ -123,14 +135,13 @@ export default function FormMovimentacao({ produtos, resumoProdutos, clientes, a
             />
           </label>
 
-          {tipo === "saida" && (
+                    {tipo === "saida" && (
             <>
               <label className="campo">
                 <span>Cliente</span>
                 {clientes.length === 0 ? (
                   <span className="campo-dica campo-dica-alerta">
-                    Você ainda não cadastrou nenhum cliente. Vá na aba Clientes e cadastre um
-                    antes de registrar a venda.
+                    Cadastre um cliente antes de registrar a venda ou encomenda.
                   </span>
                 ) : (
                   <select
@@ -148,16 +159,20 @@ export default function FormMovimentacao({ produtos, resumoProdutos, clientes, a
                 )}
               </label>
 
-              <label className="campo-checkbox">
-                <input
-                  type="checkbox"
-                  checked={pendente}
-                  onChange={(e) => setPendente(e.target.checked)}
-                />
-                <span>É venda pendente (cliente vai pagar depois)</span>
-              </label>
+              {!excedeEstoque && (
+                <label className="campo-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={pendente}
+                    onChange={(e) => setPendente(e.target.checked)}
+                  />
+                  <span>É venda pendente (cliente vai pagar depois)</span>
+                </label>
+              )}
             </>
           )}
+           
+          
 
           {erro && <p className="mensagem-erro">{erro}</p>}
 
@@ -170,7 +185,11 @@ export default function FormMovimentacao({ produtos, resumoProdutos, clientes, a
               className="botao-primario"
               disabled={carregando || (tipo === "saida" && clientes.length === 0)}
             >
-              {carregando ? "Salvando..." : "Salvar"}
+              {carregando
+                ? "Salvando..."
+                : tipo === "saida" && excedeEstoque
+                  ? "Registrar encomenda"
+                  : "Salvar"}
             </button>
           </div>
         </form>

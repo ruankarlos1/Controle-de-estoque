@@ -3,6 +3,7 @@ const ABAS = [
   { chave: "financeiro", rotulo: "Financeiro", icone: "💰" },
   { chave: "clientes", rotulo: "Clientes", icone: "👥" },
   { chave: "pendentes", rotulo: "Pendentes", icone: "🧾" },
+  { chave: "encomendas", rotulo: "Encomendas", icone: "📋" },
 ];
 
 export default function BarraAbas({ abaAtiva, aoTrocarAba }) {

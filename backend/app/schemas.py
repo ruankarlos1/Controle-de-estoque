@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, validator
+from pydantic import BaseModel, EmailStr, validator, Field
 
-from .models import TipoMovimentacao, UnidadeProduto
+from .models import TipoMovimentacao, UnidadeProduto, StatusEncomenda
 
 
 # ---------- Usuário / Autenticação ----------
@@ -84,6 +84,9 @@ class MovimentacaoBase(BaseModel):
 
 
 class MovimentacaoCreate(MovimentacaoBase):
+    quantidade: float = Field(..., gt=0)
+    valor_unitario: float = Field(..., ge=0)
+    
     @validator("cliente_id", always=True)
     def cliente_obrigatorio_em_vendas(cls, valor, values):
         # Venda (saida) sem cliente não faz sentido pra gente, então exige.
@@ -150,3 +153,30 @@ class ResumoGeral(BaseModel):
     total_vendido: float
     lucro_total: float
     total_a_receber: float  # soma de tudo que ainda tá pendente de receber
+
+class EncomendaCreate(BaseModel):
+    produto_id: int
+    cliente_id: int
+    quantidade: float = Field(..., gt=0)
+    valor_unitario: float = Field(..., ge=0)
+    observacao: Optional[str] = None
+
+
+class Encomenda(BaseModel):
+    id: int
+    produto_id: int
+    cliente_id: int
+    quantidade: float
+    valor_unitario: float
+    data: datetime
+    status: StatusEncomenda
+    observacao: Optional[str] = None
+
+    class Config:
+        orm_mode = True
+
+
+class EncomendaAtendimento(BaseModel):
+    pagamento_pendente: bool = False
+
+   
