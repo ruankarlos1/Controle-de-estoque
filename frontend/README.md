@@ -12,7 +12,7 @@ experiência com tecnologia. Pensada para uso no celular.
 
 ## Como rodar localmente
 
-Pré-requisito: o **backend** (pasta `controle-estoque-v2`) já rodando em
+Pré-requisito: o **backend** (pasta backend) já rodando em
 `http://localhost:8000` (veja o README de lá).
 
 ```bash

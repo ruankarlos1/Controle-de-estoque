@@ -1,0 +1,23 @@
+# Banco de dados local
+*.db
+*.sqlite3
+
+# Segredos
+.env
+
+# Python
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Editor
+.vscode/
+.idea/
+pytest-cache-files-*/
